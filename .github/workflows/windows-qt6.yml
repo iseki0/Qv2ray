@@ -89,7 +89,33 @@ jobs:
         run: |
           $env:QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGES = '1'
           $exe = (Resolve-Path 'build-qt6/deployment/qv2ray.exe').Path
-          python -c "import subprocess, sys; subprocess.run([sys.argv[1], '--version'], check=True, timeout=20)" $exe
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QT_QPA_PLATFORM_PLUGIN_PATH = Join-Path $env:QVT_QT_ROOT 'plugins/platforms'
+          if (-not (Test-Path 'build-qt6/deployment/platforms/qwindows.dll')) {
+            throw 'The Windows platform plugin is missing from the deployment'
+          }
+          @'
+          import ctypes
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          exe = Path(sys.argv[1]).resolve()
+          ctypes.windll.kernel32.SetErrorMode(0x8003)
+          try:
+              result = subprocess.run(
+                  [str(exe), '--version'], cwd=exe.parent, capture_output=True,
+                  creationflags=subprocess.CREATE_NO_WINDOW, timeout=25,
+              )
+          except subprocess.TimeoutExpired as error:
+              sys.stdout.buffer.write(error.stdout or b'')
+              sys.stderr.buffer.write(error.stderr or b'')
+              raise
+          sys.stdout.buffer.write(result.stdout)
+          sys.stderr.buffer.write(result.stderr)
+          if result.returncode or b'qv2ray 2.7.0' not in result.stdout:
+              sys.exit(f'Unexpected version-check result (code {result.returncode & 0xffffffff:#010x})')
+          '@ | python - $exe
           exit $LASTEXITCODE
 
       - uses: actions/upload-artifact@v7.0.2
