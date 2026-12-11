@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - l10n_dev
+      - qt6-modernization
   release:
     types: [prereleased]
   workflow_dispatch:

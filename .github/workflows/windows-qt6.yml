@@ -1,0 +1,99 @@
+name: Windows Qt 6 build
+
+on:
+  push:
+    branches: [qt6-modernization]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-qt6-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install Qt and C++ dependencies
+        shell: pwsh
+        run: |
+          function Expand-VerifiedArchive($url, $hash, $destination) {
+            $archive = Join-Path $env:RUNNER_TEMP ($url.Split('/')[-1])
+            Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRetryCount 3 -RetryIntervalSec 3
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $hash) {
+              throw "SHA-256 mismatch for $archive"
+            }
+            & 7z x -y -bso0 -bsp0 "-o$destination" $archive
+            if ($LASTEXITCODE -ne 0) { throw "Could not extract $archive" }
+          }
+
+          $qtRoot = Join-Path $env:RUNNER_TEMP 'qt-6.12.1'
+          $qtPackage = 'https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.win64_msvc2022_64'
+          $qtArchives = @{
+            qtbase = '7E96DAC9569F350C4E328BE9F4A53ED18175EBFEEC3E997CDD16832582CEB71E'
+            qtsvg = 'A45551F4E5876AD1B2CD8D969967F78F5040F3C31CF9991892A3DA130B8EE739'
+            qttools = '38870D9905D612D6801D2B2E0D2A1E48DC84A641F0674EE7106DF3A80F820215'
+            qttranslations = '716A4C98A0A9DB9F1EF043BE44EAC7A711E165F19E7B882625BA311617298A3E'
+          }
+          foreach ($archive in $qtArchives.GetEnumerator()) {
+            $name = "6.12.1-0-202611180427$($archive.Key)-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z"
+            Expand-VerifiedArchive "$qtPackage/$name" $archive.Value $qtRoot
+          }
+          @(
+            '[Paths]'
+            'Prefix=..'
+          ) | Set-Content -LiteralPath (Join-Path $qtRoot 'bin/qt.conf') -Encoding ascii
+          "QVT_QT_ROOT=$qtRoot" >> $env:GITHUB_ENV
+
+          $dependencyRoot = Join-Path $env:RUNNER_TEMP 'qv2ray-dependencies'
+          $dependencyBase = 'https://github.com/Qv2ray/Qv2ray-deps/releases/download/release'
+          $dependencies = @{
+            curl = 'D3C1F88A820F0CBFBF89FB676A036E8449525126FA37EE6CE009355AD9006676'
+            grpc = 'F3DAF257655E73EEC60F4D0ED183BB16D46D8AF38D5E4703B86604ABD200FA1F'
+            openssl = '25D0984F3C0950B0FECFF4E1844E923B9A968F4A751DF219D191DEEDBDAFE147'
+          }
+          $libs = Join-Path $env:GITHUB_WORKSPACE 'libs/x64-windows'
+          New-Item -ItemType Directory -Path $libs -Force | Out-Null
+          foreach ($dependency in $dependencies.GetEnumerator()) {
+            $stage = Join-Path $dependencyRoot $dependency.Key
+            Expand-VerifiedArchive "$dependencyBase/$($dependency.Key)-x64-windows.7z" $dependency.Value $stage
+            $package = @(Get-ChildItem -LiteralPath $stage -Directory -Recurse -Filter 'x64-windows' |
+              Where-Object { $_.Parent.Name -eq 'installed' })
+            if ($package.Count -ne 1) { throw "Unexpected package layout for $($dependency.Key)" }
+            Get-ChildItem -LiteralPath $package[0].FullName | Copy-Item -Destination $libs -Recurse -Force
+          }
+
+      - name: Build and stage portable app
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vsRoot = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          & (Join-Path $vsRoot 'Common7/Tools/Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          cmake -S . -B build-qt6 -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QVT_QT_ROOT" -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-qt6 --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --install build-qt6 --prefix build-qt6/deployment
+          exit $LASTEXITCODE
+
+      - name: Check deployed executable
+        shell: pwsh
+        run: |
+          $env:QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGES = '1'
+          $exe = (Resolve-Path 'build-qt6/deployment/qv2ray.exe').Path
+          python -c "import subprocess, sys; subprocess.run([sys.argv[1], '--version'], check=True, timeout=20)" $exe
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: qv2ray-windows-x64-qt6
+          path: build-qt6/deployment/
+          if-no-files-found: error
