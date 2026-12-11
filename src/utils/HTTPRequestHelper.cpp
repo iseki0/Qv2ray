@@ -15,7 +15,8 @@ namespace Qv2ray::common::network
         request.setRawHeader(key, value);
     }
 
-    void NetworkRequestHelper::setAccessManagerAttributes(QNetworkRequest &request, QNetworkAccessManager &accessManager)
+    void NetworkRequestHelper::setAccessManagerAttributes(QNetworkRequest &request, QNetworkAccessManager &accessManager,
+                                                          const std::optional<QString> &userAgent)
     {
         switch (GlobalConfig.networkConfig.proxyType)
         {
@@ -51,17 +52,17 @@ namespace Qv2ray::common::network
 
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 
-        auto ua = GlobalConfig.networkConfig.userAgent;
+        auto ua = userAgent.value_or(GlobalConfig.networkConfig.userAgent);
         ua.replace("$VERSION", QV2RAY_VERSION_STRING);
         request.setHeader(QNetworkRequest::KnownHeaders::UserAgentHeader, ua);
     }
 
-    QByteArray NetworkRequestHelper::HttpGet(const QUrl &url)
+    QByteArray NetworkRequestHelper::HttpGet(const QUrl &url, const std::optional<QString> &userAgent)
     {
         QNetworkRequest request;
         QNetworkAccessManager accessManager;
         request.setUrl(url);
-        setAccessManagerAttributes(request, accessManager);
+        setAccessManagerAttributes(request, accessManager, userAgent);
         auto _reply = accessManager.get(request);
         //
         {
@@ -76,12 +77,13 @@ namespace Qv2ray::common::network
         return data;
     }
 
-    void NetworkRequestHelper::AsyncHttpGet(const QString &url, std::function<void(const QByteArray &)> funcPtr)
+    void NetworkRequestHelper::AsyncHttpGet(const QString &url, std::function<void(const QByteArray &)> funcPtr,
+                                          const std::optional<QString> &userAgent)
     {
         QNetworkRequest request;
         request.setUrl(url);
         auto accessManagerPtr = new QNetworkAccessManager();
-        setAccessManagerAttributes(request, *accessManagerPtr);
+        setAccessManagerAttributes(request, *accessManagerPtr, userAgent);
         auto reply = accessManagerPtr->get(request);
         QObject::connect(reply, &QNetworkReply::finished, [=]() {
             {

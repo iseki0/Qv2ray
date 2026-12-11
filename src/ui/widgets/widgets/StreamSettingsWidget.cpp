@@ -29,6 +29,12 @@ StreamSettingsObject StreamSettingsWidget::GetStreamSettings() const
     return stream;
 }
 
+void StreamSettingsWidget::SetTransportSelectionEnabled(bool enabled)
+{
+    transportCombo->setEnabled(enabled);
+    securityTypeCB->setEnabled(enabled);
+}
+
 void StreamSettingsWidget::SetStreamObject(const StreamSettingsObject &sso)
 {
     stream = sso;

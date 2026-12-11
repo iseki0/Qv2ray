@@ -5,6 +5,7 @@
 #include <QNetworkRequest>
 #include <QObject>
 #include <functional>
+#include <optional>
 
 namespace Qv2ray::common::network
 {
@@ -15,11 +16,13 @@ namespace Qv2ray::common::network
         ~NetworkRequestHelper(){};
 
       public:
-        static void AsyncHttpGet(const QString &url, std::function<void(const QByteArray &)> funcPtr);
-        static QByteArray HttpGet(const QUrl &url);
+        static void AsyncHttpGet(const QString &url, std::function<void(const QByteArray &)> funcPtr,
+                                 const std::optional<QString> &userAgent = std::nullopt);
+        static QByteArray HttpGet(const QUrl &url, const std::optional<QString> &userAgent = std::nullopt);
 
       private:
-        static void setAccessManagerAttributes(QNetworkRequest &request, QNetworkAccessManager &accessManager);
+        static void setAccessManagerAttributes(QNetworkRequest &request, QNetworkAccessManager &accessManager,
+                                               const std::optional<QString> &userAgent);
         static void setHeader(QNetworkRequest &request, const QByteArray &key, const QByteArray &value);
     };
 } // namespace Qv2ray::common::network

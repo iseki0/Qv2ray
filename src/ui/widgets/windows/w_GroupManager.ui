@@ -319,7 +319,32 @@
             </item>
            </layout>
           </item>
-          <item row="4" column="0" colspan="2">
+          <item row="4" column="0">
+           <widget class="QCheckBox" name="overrideSubscriptionUACB">
+            <property name="text">
+             <string>Override global User-Agent</string>
+            </property>
+           </widget>
+          </item>
+          <item row="4" column="1">
+           <widget class="QComboBox" name="subscriptionUserAgentCB">
+            <property name="enabled">
+             <bool>false</bool>
+            </property>
+            <property name="editable">
+             <bool>true</bool>
+            </property>
+            <property name="insertPolicy">
+             <enum>QComboBox::NoInsert</enum>
+            </property>
+            <item>
+             <property name="text">
+              <string notr="true">Shadowrocket</string>
+             </property>
+            </item>
+           </widget>
+          </item>
+          <item row="5" column="0" colspan="2">
            <layout class="QHBoxLayout" name="horizontalLayout_4">
             <item>
              <widget class="QGroupBox" name="groupBox_4">
@@ -458,6 +483,8 @@
   <tabstop>addGroupButton</tabstop>
   <tabstop>removeGroupButton</tabstop>
   <tabstop>updateIntervalSB</tabstop>
+  <tabstop>overrideSubscriptionUACB</tabstop>
+  <tabstop>subscriptionUserAgentCB</tabstop>
  </tabstops>
  <resources>
   <include location="../../../../resources.new.qrc"/>

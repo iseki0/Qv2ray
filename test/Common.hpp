@@ -1,7 +1,8 @@
 #include "base/Qv2rayBaseApplication.hpp"
 using namespace Qv2ray;
-int fakeArgc = 0;
-char *fakeArgv[]{};
+int fakeArgc = 1;
+char testAppName[] = "qv2ray-test";
+char *fakeArgv[]{ testAppName, nullptr };
 
 class QvTestApplication
     : public QCoreApplication

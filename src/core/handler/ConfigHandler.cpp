@@ -437,6 +437,15 @@ namespace Qv2ray::core::handler
         return true;
     }
 
+    bool QvConfigHandler::SetSubscriptionUserAgent(const GroupId &id, bool overrideUserAgent, const QString &userAgent)
+    {
+        CheckValidId(id, false);
+        auto &options = groups[id].subscriptionOption;
+        options.overrideUserAgent = overrideUserAgent;
+        options.userAgent = userAgent;
+        return true;
+    }
+
     bool QvConfigHandler::SetSubscriptionIncludeKeywords(const GroupId &id, const QStringList &keywords)
     {
         CheckValidId(id, false);
@@ -485,17 +494,25 @@ namespace Qv2ray::core::handler
         CheckValidId(id, nothing);
         if (!groups[id].isSubscription)
             return;
-        NetworkRequestHelper::AsyncHttpGet(groups[id].subscriptionOption.address, [=](const QByteArray &d) {
-            p_CHUpdateSubscription(id, d);
-            emit OnSubscriptionAsyncUpdateFinished(id);
-        });
+        const auto &options = groups[id].subscriptionOption;
+        const auto userAgent = options.overrideUserAgent ? std::optional{ options.userAgent } : std::nullopt;
+        NetworkRequestHelper::AsyncHttpGet(
+            options.address,
+            [this, id](const QByteArray &d) {
+                p_CHUpdateSubscription(id, d);
+                emit OnSubscriptionAsyncUpdateFinished(id);
+            },
+            userAgent);
     }
 
     bool QvConfigHandler::UpdateSubscription(const GroupId &id)
     {
+        CheckValidId(id, false);
         if (!groups[id].isSubscription)
             return false;
-        const auto data = NetworkRequestHelper::HttpGet(groups[id].subscriptionOption.address);
+        const auto &options = groups[id].subscriptionOption;
+        const auto userAgent = options.overrideUserAgent ? std::optional{ options.userAgent } : std::nullopt;
+        const auto data = NetworkRequestHelper::HttpGet(options.address, userAgent);
         return p_CHUpdateSubscription(id, data);
     }
 

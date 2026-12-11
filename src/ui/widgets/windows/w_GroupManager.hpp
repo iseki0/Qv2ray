@@ -49,6 +49,8 @@ class GroupManager
     void on_groupList_itemClicked(QListWidgetItem *item);
     void on_groupList_currentItemChanged(QListWidgetItem *current, QListWidgetItem *previous);
     void on_subAddrTxt_textEdited(const QString &arg1);
+    void on_overrideSubscriptionUACB_toggled(bool checked);
+    void on_subscriptionUserAgentCB_editTextChanged(const QString &userAgent);
     void on_updateIntervalSB_valueChanged(double arg1);
     void on_connectionsList_currentItemChanged(QListWidgetItem *current, QListWidgetItem *previous);
     void on_groupIsSubscriptionGroup_clicked(bool checked);

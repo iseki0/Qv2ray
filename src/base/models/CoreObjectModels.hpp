@@ -312,11 +312,15 @@ namespace Qv2ray::base::objects
             bool disableSystemRoot = false;
             QList<QString> alpn;
             QList<QString> pinnedPeerCertificateChainSha256;
+            QList<QString> pinnedPeerCertificatePublicKeySha256;
+            bool allowInsecureIfPinnedPeerCertificate = false;
             QList<CertificateObject> certificates;
             JSONSTRUCT_COMPARE(TLSObject, serverName, allowInsecure, enableSessionResumption, disableSystemRoot, alpn,
-                               pinnedPeerCertificateChainSha256, certificates)
+                               pinnedPeerCertificateChainSha256, pinnedPeerCertificatePublicKeySha256,
+                               allowInsecureIfPinnedPeerCertificate, certificates)
             JSONSTRUCT_REGISTER(TLSObject, F(serverName, allowInsecure, enableSessionResumption, disableSystemRoot, alpn,
-                                             pinnedPeerCertificateChainSha256, certificates))
+                                             pinnedPeerCertificateChainSha256, certificates),
+                                F(pinnedPeerCertificatePublicKeySha256, allowInsecureIfPinnedPeerCertificate))
         };
         //
         //

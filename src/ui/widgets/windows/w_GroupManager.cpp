@@ -37,6 +37,8 @@ GroupManager::GroupManager(QWidget *parent) : QvDialog("GroupManager", parent)
 
     setupUi(this);
     QvMessageBusConnect(GroupManager);
+    connect(subscriptionUserAgentCB, &QComboBox::activated, this,
+            [this](int index) { subscriptionUserAgentCB->setEditText(subscriptionUserAgentCB->itemText(index)); });
 
     for (const auto &plugin : PluginHost->UsablePlugins())
     {
@@ -361,6 +363,14 @@ void GroupManager::on_groupList_itemClicked(QListWidgetItem *item)
     const auto _group = ConnectionManager->GetGroupMetaObject(currentGroupId);
     groupIsSubscriptionGroup->setChecked(_group.isSubscription);
     subAddrTxt->setText(_group.subscriptionOption.address);
+    {
+        const QSignalBlocker overrideBlocker(overrideSubscriptionUACB);
+        const QSignalBlocker userAgentBlocker(subscriptionUserAgentCB);
+        overrideSubscriptionUACB->setChecked(_group.subscriptionOption.overrideUserAgent);
+        subscriptionUserAgentCB->setEnabled(_group.subscriptionOption.overrideUserAgent);
+        subscriptionUserAgentCB->setCurrentIndex(subscriptionUserAgentCB->findText(_group.subscriptionOption.userAgent));
+        subscriptionUserAgentCB->setEditText(_group.subscriptionOption.userAgent);
+    }
     lastUpdatedLabel->setText(timeToString(_group.lastUpdatedDate));
     createdAtLabel->setText(timeToString(_group.creationDate));
     updateIntervalSB->setValue(_group.subscriptionOption.updateInterval);
@@ -451,6 +461,17 @@ void GroupManager::on_groupList_currentItemChanged(QListWidgetItem *current, QLi
 void GroupManager::on_subAddrTxt_textEdited(const QString &arg1)
 {
     ConnectionManager->SetSubscriptionData(currentGroupId, std::nullopt, arg1);
+}
+
+void GroupManager::on_overrideSubscriptionUACB_toggled(bool checked)
+{
+    subscriptionUserAgentCB->setEnabled(checked);
+    ConnectionManager->SetSubscriptionUserAgent(currentGroupId, checked, subscriptionUserAgentCB->currentText());
+}
+
+void GroupManager::on_subscriptionUserAgentCB_editTextChanged(const QString &userAgent)
+{
+    ConnectionManager->SetSubscriptionUserAgent(currentGroupId, overrideSubscriptionUACB->isChecked(), userAgent);
 }
 
 void GroupManager::on_updateIntervalSB_valueChanged(double arg1)

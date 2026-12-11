@@ -34,6 +34,12 @@ namespace Qv2ray::core::connection::serialization
         CONFIGROOT Deserialize(const QString &vless, QString *alias, QString *errMessage);
     } // namespace vless
 
+    namespace anytls
+    {
+        CONFIGROOT Deserialize(const QString &link, QString *alias, QString *errMessage);
+        QString Serialize(const QJsonObject &stream, const QJsonObject &settings, const QString &alias);
+    } // namespace anytls
+
     namespace ss
     {
         CONFIGROOT Deserialize(const QString &ss, QString *alias, QString *errMessage);

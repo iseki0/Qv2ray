@@ -5,6 +5,7 @@
 #include "inbound/httpin.hpp"
 #include "inbound/socksin.hpp"
 //
+#include "outbound/anytls.hpp"
 #include "outbound/blackhole.hpp"
 #include "outbound/dns.hpp"
 #include "outbound/freedom.hpp"
@@ -45,6 +46,7 @@ class ProtocolGUIInterface : public PluginGUIInterface
     {
         return {
             MakeEditorInfoPair<VmessOutboundEditor>("vmess", "VMess"),                   //
+            MakeEditorInfoPair<AnyTLSOutboundEditor>("anytls", "AnyTLS"),                //
             MakeEditorInfoPair<VlessOutboundEditor>("vless", "VLESS"),                   //
             MakeEditorInfoPair<ShadowsocksOutboundEditor>("shadowsocks", "Shadowsocks"), //
             MakeEditorInfoPair<HttpOutboundEditor>("http", "HTTP"),                      //

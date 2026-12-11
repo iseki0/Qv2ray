@@ -16,6 +16,7 @@ class StreamSettingsWidget
     explicit StreamSettingsWidget(QWidget *parent = nullptr);
     void SetStreamObject(const StreamSettingsObject &sso);
     StreamSettingsObject GetStreamSettings() const;
+    void SetTransportSelectionEnabled(bool enabled);
 
   private slots:
     void on_transportCombo_currentIndexChanged(int arg1);

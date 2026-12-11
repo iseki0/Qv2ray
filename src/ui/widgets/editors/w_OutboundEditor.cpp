@@ -195,6 +195,21 @@ void OutboundEditor::on_outBoundTypeCombo_currentIndexChanged(int)
     outboundTypeStackView->setCurrentWidget(newWidget);
     const auto hasStreamSettings = GetProperty(newWidget, "QV2RAY_INTERNAL_HAS_STREAMSETTINGS");
     const auto hasForwardProxy = GetProperty(newWidget, "QV2RAY_INTERNAL_HAS_FORWARD_PROXY");
+    const auto isAnyTLS = outboundType == "anytls";
+    if (isAnyTLS)
+    {
+        auto stream = streamSettingsWidget->GetStreamSettings();
+        stream.network = "tcp";
+        stream.security = "tls";
+        streamSettingsWidget->SetStreamObject(stream);
+        useFPCB->setChecked(false);
+        if (portLineEdit->text().isEmpty() || serverPort == 0)
+        {
+            serverPort = 443;
+            portLineEdit->setText("443");
+        }
+    }
+    streamSettingsWidget->SetTransportSelectionEnabled(!isAnyTLS);
     streamSettingsWidget->setEnabled(hasStreamSettings);
     useFPCB->setEnabled(hasForwardProxy);
     if (!hasForwardProxy)

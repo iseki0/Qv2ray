@@ -41,6 +41,11 @@ const Qv2rayPlugin::OutboundInfoObject BuiltinSerializer::GetOutboundInfo(const 
         obj[INFO_SERVER] = ss.address;
         obj[INFO_PORT] = ss.port;
     }
+    else if (protocol == "anytls")
+    {
+        obj[INFO_SERVER] = outbound["address"].toString();
+        obj[INFO_PORT] = outbound["port"].toInt(443);
+    }
     return obj;
 }
 
@@ -55,6 +60,11 @@ const void BuiltinSerializer::SetOutboundInfo(const QString &protocol, const Qv2
     {
         QJsonIO::SetValue(outbound, info[INFO_SERVER].toString(), "vnext", 0, "address");
         QJsonIO::SetValue(outbound, info[INFO_PORT].toInt(), "vnext", 0, "port");
+    }
+    else if (protocol == "anytls")
+    {
+        outbound["address"] = info[INFO_SERVER].toString();
+        outbound["port"] = info[INFO_PORT].toInt();
     }
 }
 

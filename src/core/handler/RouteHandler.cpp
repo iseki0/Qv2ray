@@ -152,6 +152,9 @@ namespace Qv2ray::core::handler
                     // For those kernels deducing SNI from the server name.
                     if (!lastOutbound.contains(INFO_SNI) || lastOutbound[INFO_SNI].toString().trimmed().isEmpty())
                         newOutboundInfo[INFO_SNI] = lastOutbound[INFO_SERVER];
+                    if (outboundProtocol == "anytls" &&
+                        QJsonIO::GetValue(newOutbound, "streamSettings", "tlsSettings", "serverName").toString().isEmpty())
+                        QJsonIO::SetValue(newOutbound, newOutboundInfo[INFO_SNI].toString(), "streamSettings", "tlsSettings", "serverName");
                     //
                     PluginHost->SetOutboundInfo(outboundProtocol, newOutboundInfo, outboundSettings);
                     newOutbound.insert("settings", outboundSettings);

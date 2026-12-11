@@ -136,14 +136,16 @@ namespace Qv2ray::base
     {
         QString address;
         QString type = "sip008";
+        bool overrideUserAgent = false;
+        QString userAgent;
         float updateInterval = 10;
         QList<QString> IncludeKeywords;
         QList<QString> ExcludeKeywords;
         SubscriptionFilterRelation IncludeRelation = RELATION_OR;
         SubscriptionFilterRelation ExcludeRelation = RELATION_AND;
-        JSONSTRUCT_COMPARE(SubscriptionConfigObject, address, type, updateInterval, //
+        JSONSTRUCT_COMPARE(SubscriptionConfigObject, address, type, overrideUserAgent, userAgent, updateInterval, //
                            IncludeKeywords, ExcludeKeywords, IncludeRelation, ExcludeRelation)
-        JSONSTRUCT_REGISTER(SubscriptionConfigObject, F(updateInterval, address, type),
+        JSONSTRUCT_REGISTER(SubscriptionConfigObject, F(updateInterval, address, type, overrideUserAgent, userAgent),
                             F(IncludeRelation, ExcludeRelation, IncludeKeywords, ExcludeKeywords))
     };
 

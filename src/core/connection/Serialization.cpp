@@ -29,6 +29,16 @@ namespace Qv2ray::core::connection
                 TLSOptionsFilter(conf);
                 connectionConf << std::pair{ *aliasPrefix, conf };
             }
+            else if (link.startsWith("anytls://", Qt::CaseInsensitive))
+            {
+                auto conf = anytls::Deserialize(link, aliasPrefix, errMessage);
+                if (errMessage->isEmpty())
+                {
+                    QJsonIO::SetValue(conf, GlobalConfig.advancedConfig.disableSystemRoot,
+                                      "outbounds", 0, "streamSettings", "tlsSettings", "disableSystemRoot");
+                    connectionConf << std::pair{ *aliasPrefix, conf };
+                }
+            }
             else if (link.startsWith("vmess://"))
             {
                 auto conf = vmess::Deserialize(link, aliasPrefix, errMessage);
@@ -108,6 +118,10 @@ namespace Qv2ray::core::connection
             {
                 auto ssServer = ShadowSocksServerObject::fromJson(settings["servers"].toArray().first().toObject());
                 sharelink = ss::Serialize(ssServer, alias, isSip002);
+            }
+            else if (type == "anytls")
+            {
+                sharelink = anytls::Serialize(streamSettings, settings, alias);
             }
             else
             {

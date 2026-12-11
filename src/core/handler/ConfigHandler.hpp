@@ -121,6 +121,7 @@ namespace Qv2ray::core::handler
         bool SetSubscriptionData(const GroupId &id, std::optional<bool> isSubscription = std::nullopt,
                                  const std::optional<QString> &address = std::nullopt, std::optional<float> updateInterval = std::nullopt);
         bool SetSubscriptionType(const GroupId &id, const QString &type);
+        bool SetSubscriptionUserAgent(const GroupId &id, bool overrideUserAgent, const QString &userAgent);
         bool SetSubscriptionIncludeKeywords(const GroupId &id, const QStringList &Keywords);
         bool SetSubscriptionExcludeKeywords(const GroupId &id, const QStringList &Keywords);
         bool SetSubscriptionIncludeRelation(const GroupId &id, SubscriptionFilterRelation relation);
