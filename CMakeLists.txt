@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10.1)
+cmake_minimum_required(VERSION 3.22)
 
 file(STRINGS "${CMAKE_SOURCE_DIR}/makespec/VERSION" QV2RAY_VERSION)
 file(STRINGS "${CMAKE_SOURCE_DIR}/makespec/BUILDVERSION" QV2RAY_BUILD_VERSION)
@@ -133,8 +133,6 @@ QVLOG(QV2RAY_UI_TYPE)
 option(QV2RAY_USE_V5_CORE "Use V5 Core" ON)
 QVLOG(QV2RAY_USE_V5_CORE)
 
-option(QV2RAY_QT6 "Use Qt6" OFF)
-
 if(QV2RAY_UI_TYPE STREQUAL "QWidget")
     set(QV2RAY_USE_QWIDGET ON)
     set(QV2RAY_USE_QML OFF)
@@ -153,8 +151,6 @@ if(ANDROID)
     set(QV2RAY_USE_QML ON)
     set(QV2RAY_USE_QWIDGET OFF)
     set(QV2RAY_HAS_SINGLEAPPLICATION OFF)
-    set(QV2RAY_QT6 ON)
-    message("-- Use Qt6 for Android build.")
 endif()
 
 QVLOG(QV2RAY_EMBED_TRANSLATIONS)
@@ -168,8 +164,6 @@ if(QV2RAY_HAS_SINGLEAPPLICATION)
 endif()
 
 if(QV2RAY_USE_QML)
-    set(QV2RAY_QT6 ON)
-    message("-- Use Qt6 for QML build.")
     option(QV2RAY_QML_LIVE_UPDATE "Use QMLLive for live updated QML" OFF)
     QVLOG(QV2RAY_QML_LIVE_UPDATE)
 elseif(QV2RAY_USE_QWIDGET)
@@ -178,21 +172,6 @@ elseif(QV2RAY_USE_QWIDGET)
     QVLOG(QV2RAY_HAS_BUILTIN_THEMES)
     QVLOG(QV2RAY_QNODEEDITOR_PROVIDER)
 endif()
-
-QVLOG(QV2RAY_QT6)
-
-if(QV2RAY_QT6)
-    cmake_policy(SET CMP0072 NEW)
-    set(QV_QT_MAJOR_VERSION 6)
-    set(QV_QT_MINOR_VERSION 0)
-    set(QV_QT_LIBNAME Qt6)
-    add_definitions(-DQV2RAY_QT6=1)
-else()
-    set(QV_QT_MAJOR_VERSION 5)
-    set(QV_QT_MINOR_VERSION 11)
-    set(QV_QT_LIBNAME Qt5)
-endif()
-
 
 # ==================================================================================
 # Default Core/Assets Path
@@ -263,8 +242,8 @@ include(3rdparty/QJsonStruct/QJsonStruct.cmake)
 # Qv2ray Base, Qt Libraries, Qv2ray GUI Libraries, libThreads
 # ==================================================================================
 find_package(Threads REQUIRED)
-find_package(${QV_QT_LIBNAME} ${QV_QT_MAJOR_VERSION}.${QV_QT_MINOR_VERSION} COMPONENTS Core Network REQUIRED)
-list(APPEND QV2RAY_QT_LIBS ${QV_QT_LIBNAME}::Core ${QV_QT_LIBNAME}::Network)
+find_package(Qt6 6.12 COMPONENTS Core Network REQUIRED)
+list(APPEND QV2RAY_QT_LIBS Qt6::Core Qt6::Network)
 
 cmake_policy(SET CMP0071 NEW)
 set(CMAKE_AUTOMOC ON)
@@ -272,21 +251,21 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 if(QV2RAY_USE_QML)
-    find_package(${QV_QT_LIBNAME} ${QV_QT_MAJOR_VERSION}.${QV_QT_MINOR_VERSION} COMPONENTS Qml Quick Widgets Svg QuickControls2 Gui REQUIRED)
+    find_package(Qt6 6.12 COMPONENTS Qml Quick Widgets Svg QuickControls2 Gui REQUIRED)
     list(APPEND QV2RAY_QT_LIBS
-        ${QV_QT_LIBNAME}::Quick
-        ${QV_QT_LIBNAME}::Qml
-        ${QV_QT_LIBNAME}::Widgets
-        ${QV_QT_LIBNAME}::Svg
-        ${QV_QT_LIBNAME}::QuickControls2
-        ${QV_QT_LIBNAME}::Gui)
+        Qt6::Quick
+        Qt6::Qml
+        Qt6::Widgets
+        Qt6::Svg
+        Qt6::QuickControls2
+        Qt6::Gui)
     set(_QV2RAY_HAS_GUI_INTERNAL_ ON)
 elseif(QV2RAY_USE_QWIDGET)
-    find_package(${QV_QT_LIBNAME} ${QV_QT_MAJOR_VERSION}.${QV_QT_MINOR_VERSION} COMPONENTS Widgets Svg Gui REQUIRED)
+    find_package(Qt6 6.12 COMPONENTS Widgets Svg Gui REQUIRED)
     list(APPEND QV2RAY_QT_LIBS
-        ${QV_QT_LIBNAME}::Widgets
-        ${QV_QT_LIBNAME}::Svg
-        ${QV_QT_LIBNAME}::Gui)
+        Qt6::Widgets
+        Qt6::Svg
+        Qt6::Gui)
     set(_QV2RAY_HAS_GUI_INTERNAL_ ON)
 else()
 endif()
@@ -316,7 +295,7 @@ target_link_libraries(qv2ray_baselib
     ${QV2RAY_QT_LIBS}
     ${QV2RAY_BACKEND_LIBRARY}
     ${LibUV_LIBRARIES}
-    ${CURL_LIBRARIES}
+    ${QV2RAY_CURL_LIBRARIES}
     ${SINGLEAPPLICATION_LIBRARY}
     Threads::Threads
     )
@@ -326,7 +305,6 @@ target_include_directories(qv2ray_baselib PUBLIC
     ${QV2RAY_BASEDIR_COMPONENTS}
     ${LibUV_INCLUDE_DIR}
     ${SINGLEAPPLICATION_DIR}
-    ${CURL_INCLUDE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${Protobuf_INCLUDE_DIRS}
@@ -404,13 +382,7 @@ set(QV2RAY_FULL_SOURCES
 QVLOG(QV2RAY_QM_FILES)
 QVLOG(QV2RAY_QRC_RESOURCES)
 
-if(QV2RAY_QT6)
-    qt6_add_executable(qv2ray ${GUI_TYPE} ${QV2RAY_FULL_SOURCES})
-    # For Qt5, Android
-    # add_library(qv2ray SHARED ${QV2RAY_FULL_SOURCES})
-else()
-    add_executable(qv2ray ${GUI_TYPE} ${QV2RAY_FULL_SOURCES})
-endif()
+qt_add_executable(qv2ray ${GUI_TYPE} ${QV2RAY_FULL_SOURCES})
 
 # set_target_properties(MAIN PROPERTIES OUTPUT_NAME "qv2ray")
 

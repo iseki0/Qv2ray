@@ -24,6 +24,21 @@ gcc 写于 8 月 17 日
 
 -----
 
+## Windows development build
+
+Use Qt 6.12.1 MSVC x64 with the Qt Base, SVG, and Linguist Tools components, CMake
+3.22 or newer, Ninja, and a Visual Studio Developer PowerShell. Provide the
+project's Windows x64 C++ dependency bundle under `libs/x64-windows`.
+
+```powershell
+cmake -S . -B build-qt6 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/Qt/6.12.1/msvc2022_64
+cmake --build build-qt6
+cmake --install build-qt6 --prefix build-qt6/deployment
+```
+
+Use a separate build directory when switching SDKs. Rebuild native Qv2ray
+plugins against Qt 6 before loading them in this build.
+
 ## Availability & CI/CD Status
 
 [![Snap Status](https://img.shields.io/travis/com/Qv2ray/Qv2ray?label=snapcraft-travis&logo=github)](https://travis-ci.com/Qv2ray/Qv2ray)

@@ -2,9 +2,7 @@
 
 #include "core/settings/SettingsBackend.hpp"
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QSessionManager>
-#endif
 
 #include <QSslSocket>
 #define QV_MODULE_NAME "PlatformApplication"
@@ -20,14 +18,7 @@ QStringList Qv2rayPlatformApplication::CheckPrerequisites()
     QStringList errors;
     if (!QSslSocket::supportsSsl())
     {
-        // Check OpenSSL version for auto-update and subscriptions
-        const auto osslReqVersion = QSslSocket::sslLibraryBuildVersionString();
-        const auto osslCurVersion = QSslSocket::sslLibraryVersionString();
-        LOG("Current OpenSSL version: " + osslCurVersion);
-        LOG("Required OpenSSL version: " + osslReqVersion);
-        errors << "Qv2ray cannot run without OpenSSL.";
-        errors << "This is usually caused by using the wrong version of OpenSSL";
-        errors << "Required=" + osslReqVersion + "Current=" + osslCurVersion;
+        errors << "Qt has no working TLS backend. HTTPS subscriptions and updates require TLS.";
     }
     return errors + checkPrerequisitesInternal();
 }
@@ -86,9 +77,6 @@ bool Qv2rayPlatformApplication::Initialize()
 
 #ifdef QV2RAY_GUI
 #ifdef Q_OS_LINUX
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    setFallbackSessionManagementEnabled(false);
-#endif
     connect(this, &QGuiApplication::commitDataRequest, [] {
         RouteManager->SaveRoutes();
         ConnectionManager->SaveConnectionConfig();

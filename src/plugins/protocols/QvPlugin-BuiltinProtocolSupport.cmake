@@ -76,6 +76,6 @@ else()
 endif()
 
 target_link_libraries(${PROTOCOL_PLUGIN_TARGET}
-    ${QV_QT_LIBNAME}::Core
-    ${QV_QT_LIBNAME}::Gui
-    ${QV_QT_LIBNAME}::Widgets)
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets)

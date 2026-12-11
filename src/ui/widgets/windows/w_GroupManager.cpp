@@ -12,26 +12,21 @@
 #include <QFileDialog>
 #include <QListWidgetItem>
 
-#define SELECTED_ROWS_INDEX                                                                                                                          \
-    ([&]() {                                                                                                                                         \
-        const auto &__selection = connectionsTable->selectedItems();                                                                                 \
-        QSet<int> rows;                                                                                                                              \
-        for (const auto &selection : __selection)                                                                                                    \
-        {                                                                                                                                            \
-            rows.insert(connectionsTable->row(selection));                                                                                           \
-        }                                                                                                                                            \
-        return rows;                                                                                                                                 \
-    }())
+namespace
+{
+    QList<ConnectionId> selectedConnectionIds(QTableWidget *table)
+    {
+        QSet<int> rows;
+        for (const auto *item : table->selectedItems())
+            rows.insert(table->row(item));
 
-#define GET_SELECTED_CONNECTION_IDS(connectionIdList)                                                                                                \
-    ([&]() {                                                                                                                                         \
-        QList<ConnectionId> _list;                                                                                                                   \
-        for (const auto &i : connectionIdList)                                                                                                       \
-        {                                                                                                                                            \
-            _list.push_back(ConnectionId(connectionsTable->item(i, 0)->data(Qt::UserRole).toString()));                                              \
-        }                                                                                                                                            \
-        return _list;                                                                                                                                \
-    }())
+        QList<ConnectionId> ids;
+        for (const auto row : rows)
+            ids.push_back(ConnectionId(table->item(row, 0)->data(Qt::UserRole).toString()));
+        return ids;
+    }
+}
+
 
 GroupManager::GroupManager(QWidget *parent) : QvDialog("GroupManager", parent)
 {
@@ -105,7 +100,7 @@ GroupManager::GroupManager(QWidget *parent) : QvDialog("GroupManager", parent)
 
 void GroupManager::onRCMDeleteConnectionTriggered()
 {
-    const auto list = GET_SELECTED_CONNECTION_IDS(SELECTED_ROWS_INDEX);
+    const auto list = selectedConnectionIds(connectionsTable);
     for (const auto &item : list)
     {
         ConnectionManager->RemoveConnectionFromGroup(ConnectionId(item), currentGroupId);
@@ -115,7 +110,7 @@ void GroupManager::onRCMDeleteConnectionTriggered()
 
 void GroupManager::onRCMExportConnectionTriggered()
 {
-    const auto &list = GET_SELECTED_CONNECTION_IDS(SELECTED_ROWS_INDEX);
+    const auto &list = selectedConnectionIds(connectionsTable);
     QFileDialog d;
     switch (list.count())
     {
@@ -225,7 +220,7 @@ void GroupManager::onRCMActionTriggered_Copy()
     const auto _sender = qobject_cast<QAction *>(sender());
     const GroupId groupId{ _sender->data().toString() };
     //
-    const auto list = GET_SELECTED_CONNECTION_IDS(SELECTED_ROWS_INDEX);
+    const auto list = selectedConnectionIds(connectionsTable);
     for (const auto &connId : list)
     {
         const auto &connectionId = ConnectionId(connId);
@@ -239,7 +234,7 @@ void GroupManager::onRCMActionTriggered_Link()
     const auto _sender = qobject_cast<QAction *>(sender());
     const GroupId groupId{ _sender->data().toString() };
     //
-    const auto list = GET_SELECTED_CONNECTION_IDS(SELECTED_ROWS_INDEX);
+    const auto list = selectedConnectionIds(connectionsTable);
     for (const auto &connId : list)
     {
         ConnectionManager->LinkConnectionWithGroup(ConnectionId(connId), groupId);
@@ -252,7 +247,7 @@ void GroupManager::onRCMActionTriggered_Move()
     const auto _sender = qobject_cast<QAction *>(sender());
     const GroupId groupId{ _sender->data().toString() };
     //
-    const auto list = GET_SELECTED_CONNECTION_IDS(SELECTED_ROWS_INDEX);
+    const auto list = selectedConnectionIds(connectionsTable);
     for (const auto &connId : list)
     {
         ConnectionManager->MoveConnectionFromToGroup(ConnectionId(connId), currentGroupId, groupId);
