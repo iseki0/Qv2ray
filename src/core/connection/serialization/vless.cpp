@@ -63,9 +63,9 @@ namespace Qv2ray::core::connection
             QJsonObject stream;
 
             QJsonIO::SetValue(outbound, "vless", "protocol");
-            QJsonIO::SetValue(outbound, host, { "settings", "vnext", 0, "address" });
-            QJsonIO::SetValue(outbound, port, { "settings", "vnext", 0, "port" });
-            QJsonIO::SetValue(outbound, uuid, { "settings", "vnext", 0, "users", 0, "id" });
+            QJsonIO::SetValue(outbound, host, "settings", "vnext", 0, "address");
+            QJsonIO::SetValue(outbound, port, "settings", "vnext", 0, "port");
+            QJsonIO::SetValue(outbound, uuid, "settings", "vnext", 0, "users", 0, "id");
 
             // parse query
             QUrlQuery query(url.query());
@@ -79,7 +79,7 @@ namespace Qv2ray::core::connection
             // handle encryption
             const auto hasEncryption = query.hasQueryItem("encryption");
             const auto encryption = hasEncryption ? query.queryItemValue("encryption") : "none";
-            QJsonIO::SetValue(outbound, encryption, { "settings", "vnext", 0, "users", 0, "encryption" });
+            QJsonIO::SetValue(outbound, encryption, "settings", "vnext", 0, "users", 0, "encryption");
 
             // type-wise settings
             if (type == "kcp")
@@ -184,7 +184,7 @@ namespace Qv2ray::core::connection
             if (security == "xtls")
             {
                 const auto flow = query.queryItemValue("flow");
-                QJsonIO::SetValue(outbound, flow, { "settings", "vnext", 0, "users", 0, "flow" });
+                QJsonIO::SetValue(outbound, flow, "settings", "vnext", 0, "users", 0, "flow");
             }
 
             // assembling config
