@@ -135,7 +135,7 @@ namespace Qv2ray::base
     struct SubscriptionConfigObject
     {
         QString address;
-        QString type = "sip008";
+        QString type = "auto";
         bool overrideUserAgent = false;
         QString userAgent;
         float updateInterval = 10;

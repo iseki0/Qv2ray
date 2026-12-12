@@ -42,13 +42,8 @@ SubscriptionDecoder::SubscriptionDecodeResult SimpleBase64Decoder::DecodeData(co
     return result;
 }
 
-SubscriptionDecoder::SubscriptionDecodeResult AutomaticSubscriptionDecoder::DecodeData(const QByteArray &data) const
+static SubscriptionDecoder::SubscriptionDecodeResult DecodeSIP008(const QJsonObject &root)
 {
-    const auto document = QJsonDocument::fromJson(data);
-    if (document.isNull())
-        return SimpleBase64Decoder{}.DecodeData(data);
-    const auto root = document.object();
-    //
     const auto version = root["version"].toString();
     const auto username = root["username"].toString();
     const auto user_uuid = root["user_uuid"].toString();
@@ -56,7 +51,7 @@ SubscriptionDecoder::SubscriptionDecodeResult AutomaticSubscriptionDecoder::Deco
 
     // ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpwYXNzQGhvc3Q6MTIzNA/?plugin=plugin%3Bopt#sssip003
 
-    SubscriptionDecodeResult result;
+    SubscriptionDecoder::SubscriptionDecodeResult result;
 #define GetVal(x) const auto x = serverObj[#x].toString()
     for (const auto &servVal : servers)
     {
@@ -88,4 +83,17 @@ SubscriptionDecoder::SubscriptionDecodeResult AutomaticSubscriptionDecoder::Deco
     }
 #undef GetVal
     return result;
+}
+
+SubscriptionDecoder::SubscriptionDecodeResult SIP008Decoder::DecodeData(const QByteArray &data) const
+{
+    return DecodeSIP008(QJsonDocument::fromJson(data).object());
+}
+
+SubscriptionDecoder::SubscriptionDecodeResult AutomaticSubscriptionDecoder::DecodeData(const QByteArray &data) const
+{
+    const auto document = QJsonDocument::fromJson(data);
+    if (document.isObject())
+        return DecodeSIP008(document.object());
+    return SimpleBase64Decoder{}.DecodeData(data);
 }

@@ -64,7 +64,9 @@ TEST_CASE("Subscription User-Agent overrides persist and apply to HTTP requests"
 TEST_CASE("The default subscription parser accepts link lists and SIP008")
 {
     const auto legacy = SubscriptionConfigObject::fromJson(QJsonObject{ { "address", "https://example.org" } });
-    const auto decoder = BuiltinSubscriptionAdapterInterface{}.GetSubscriptionDecoder(legacy.type);
+    REQUIRE(legacy.type == "auto");
+    const BuiltinSubscriptionAdapterInterface adapter;
+    const auto decoder = adapter.GetSubscriptionDecoder(legacy.type);
     REQUIRE(decoder);
 
     const QStringList links{ "anytls://password@example.org:443/#node", "vless://user@example.org:443/#node2" };
@@ -79,4 +81,15 @@ TEST_CASE("The default subscription parser accepts link lists and SIP008")
     const auto sip008Links = decoder->DecodeData(sip008).links;
     REQUIRE(sip008Links.size() == 1);
     REQUIRE(sip008Links.first().startsWith("ss://"));
+
+    const auto explicitSIP008 = SubscriptionConfigObject::fromJson(QJsonObject{ { "type", "sip008" } });
+    const auto sip008Decoder = adapter.GetSubscriptionDecoder(explicitSIP008.type);
+    REQUIRE(sip008Decoder);
+    REQUIRE(sip008Decoder->DecodeData(base64).links.isEmpty());
+    REQUIRE(sip008Decoder->DecodeData(sip008).links == sip008Links);
+
+    const auto base64Decoder = adapter.GetSubscriptionDecoder("simple_base64");
+    REQUIRE(base64Decoder);
+    REQUIRE(base64Decoder->DecodeData(base64).links == links);
+    REQUIRE(base64Decoder->DecodeData(sip008).links.isEmpty());
 }
