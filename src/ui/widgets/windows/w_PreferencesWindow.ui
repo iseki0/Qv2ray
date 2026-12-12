@@ -373,6 +373,9 @@ This option may be useful for some desktop environments without tray support.</s
             <string>Network Settings</string>
            </property>
            <layout class="QFormLayout" name="formLayout_13">
+            <property name="fieldGrowthPolicy">
+             <enum>QFormLayout::ExpandingFieldsGrow</enum>
+            </property>
             <item row="0" column="0" colspan="2">
              <widget class="QLabel" name="label_89">
               <property name="font">
@@ -400,14 +403,7 @@ For example, for updating subscriptions.</string>
              </widget>
             </item>
             <item row="3" column="1">
-             <widget class="QComboBox" name="qvNetworkUATxt">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Ignored" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-             </widget>
+             <widget class="QComboBox" name="qvNetworkUATxt"/>
             </item>
             <item row="1" column="0">
              <widget class="QLabel" name="label_34">

@@ -2,6 +2,7 @@
 #include "core/connection/Generation.hpp"
 #include "core/connection/Serialization.hpp"
 #include "utils/QvHelpers.hpp"
+#include "TlsShareLink.hpp"
 
 #define QV_MODULE_NAME "VLESSImporter"
 
@@ -9,8 +10,9 @@ namespace Qv2ray::core::connection
 {
     namespace serialization::vless
     {
-        CONFIGROOT Deserialize(const QString &str, QString *alias, QString *errMessage)
+        CONFIGROOT Deserialize(const QString &str, QString *alias, QString *errMessage, ShareLinkFormat format)
         {
+            errMessage->clear();
             // must start with vless://
             if (!str.startsWith("vless://"))
             {
@@ -180,11 +182,20 @@ namespace Qv2ray::core::connection
                 const auto alpnArray = QJsonArray::fromStringList(alpnRaw.split(","));
                 QJsonIO::SetValue(stream, alpnArray, { tlsKey, "alpn" });
             }
-            // xtls-specific
-            if (security == "xtls")
-            {
-                const auto flow = query.queryItemValue("flow");
+            const auto flow = query.queryItemValue("flow");
+            if (!flow.isEmpty() || security == "xtls")
                 QJsonIO::SetValue(outbound, flow, "settings", "vnext", 0, "users", 0, "flow");
+
+            if (security == "tls" && format == ShareLinkFormat::Shadowrocket && query.hasQueryItem("hpkp"))
+            {
+                const auto pins = ReadSHA256Pins(query.allQueryItemValues("hpkp", QUrl::FullyDecoded));
+                if (!pins)
+                {
+                    *errMessage = QObject::tr("Invalid VLESS link. TLS pins must be SHA-256 digests in hex or Base64.");
+                    return CONFIGROOT{};
+                }
+                QJsonIO::SetValue(stream, *pins, tlsKey, "pinnedPeerCertificateLeafSha256");
+                QJsonIO::SetValue(stream, true, tlsKey, "allowInsecureIfPinnedPeerCertificate");
             }
 
             // assembling config

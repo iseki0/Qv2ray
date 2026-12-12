@@ -50,6 +50,20 @@ TEST_CASE("Test VLESS URL Parsing")
         REQUIRE(lastALPNString.toStdString() == "http/1.1");
     }
 
+    SECTION("Shadowrocket TLS preserves the Vision flow and certificate fingerprint")
+    {
+        const QByteArray digest(32, '\x42');
+        const auto url = QString("vless://24a613c1-de83-4c63-ba73-a9d08c88fec3@example.org:443?security=tls&flow=xtls-rprx-vision&hpkp=%1")
+                             .arg(QString::fromLatin1(digest.toHex()));
+        const auto result = vless::Deserialize(url, &alias, &errMessage, ShareLinkFormat::Shadowrocket);
+        REQUIRE(errMessage.isEmpty());
+        REQUIRE(QJsonIO::GetValue(result, "outbounds", 0, "settings", "vnext", 0, "users", 0, "flow").toString() == "xtls-rprx-vision");
+        const auto tls = QJsonIO::GetValue(result, "outbounds", 0, "streamSettings", "tlsSettings").toObject();
+        REQUIRE(tls["pinnedPeerCertificateLeafSha256"].toArray() == QJsonArray{ QString::fromLatin1(digest.toBase64()) });
+        REQUIRE(tls["allowInsecureIfPinnedPeerCertificate"].toBool());
+        REQUIRE_FALSE(tls["allowInsecure"].toBool());
+    }
+
     SECTION("gRPC Parse Test")
     {
         const static auto url = "vless://6d76fa31-8de2-40d4-8fee-6e61339c416f@qv2ray.net:123?type=grpc&security=tls&serviceName=FuckGFW&mode=multi";

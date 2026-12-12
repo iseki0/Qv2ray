@@ -45,6 +45,7 @@ class BuiltinSubscriptionAdapterInterface : public SubscriptionInterface
         // "simple_base64" = magic value in Qv2ray main application
         return {
             ProtocolInfoObject{ "auto", "Automatic" },             //
+            ProtocolInfoObject{ "shadowrocket", "Shadowrocket" },  //
             ProtocolInfoObject{ "sip008", "SIP008" },               //
             ProtocolInfoObject{ "simple_base64", "Basic Base64" } //
         };
@@ -56,7 +57,7 @@ class BuiltinSubscriptionAdapterInterface : public SubscriptionInterface
             return automatic;
         if (type == "sip008")
             return sip008;
-        if (type == "simple_base64")
+        if (type == "simple_base64" || type == "shadowrocket")
             return simple_base64;
         return nullptr;
     }

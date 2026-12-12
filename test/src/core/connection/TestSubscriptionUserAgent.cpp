@@ -92,4 +92,9 @@ TEST_CASE("The default subscription parser accepts link lists and SIP008")
     REQUIRE(base64Decoder);
     REQUIRE(base64Decoder->DecodeData(base64).links == links);
     REQUIRE(base64Decoder->DecodeData(sip008).links.isEmpty());
+
+    const auto shadowrocketDecoder = adapter.GetSubscriptionDecoder("shadowrocket");
+    REQUIRE(shadowrocketDecoder);
+    REQUIRE(shadowrocketDecoder->DecodeData(base64).links == links);
+    REQUIRE(shadowrocketDecoder->DecodeData(plaintext).links == links);
 }

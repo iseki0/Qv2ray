@@ -548,6 +548,7 @@ namespace Qv2ray::core::handler
         }
 
         const auto groupName = groups[id].displayName;
+        const auto format = groups[id].subscriptionOption.type == "shadowrocket" ? ShareLinkFormat::Shadowrocket : ShareLinkFormat::Default;
         const auto result = decoder->DecodeData(data);
         QList<std::pair<QString, CONFIGROOT>> _newConnections;
 
@@ -561,7 +562,7 @@ namespace Qv2ray::core::handler
             QString _alias;
             QString errMessage;
             QString __groupName = groupName;
-            const auto connectionConfigMap = ConvertConfigFromString(link.trimmed(), &_alias, &errMessage, &__groupName);
+            const auto connectionConfigMap = ConvertConfigFromString(link.trimmed(), &_alias, &errMessage, &__groupName, format);
             if (!errMessage.isEmpty())
             {
                 LOG("Error: ", errMessage);

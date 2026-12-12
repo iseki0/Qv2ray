@@ -10,6 +10,12 @@ namespace Qv2ray::core::connection
         QList<std::pair<QString, CONFIGROOT>> ConvertConfigFromString(const QString &link, QString *aliasPrefix, QString *errMessage,
                                                                       QString *newGroup)
         {
+            return ConvertConfigFromString(link, aliasPrefix, errMessage, newGroup, ShareLinkFormat::Default);
+        }
+
+        QList<std::pair<QString, CONFIGROOT>> ConvertConfigFromString(const QString &link, QString *aliasPrefix, QString *errMessage,
+                                                                      QString *newGroup, ShareLinkFormat format)
+        {
             const auto TLSOptionsFilter = [](QJsonObject &conf) {
                 if (conf["outbounds"].toArray().isEmpty())
                     return;
@@ -27,13 +33,16 @@ namespace Qv2ray::core::connection
             }
             else if (link.startsWith("vless://"))
             {
-                auto conf = vless::Deserialize(link, aliasPrefix, errMessage);
-                TLSOptionsFilter(conf);
-                connectionConf << std::pair{ *aliasPrefix, conf };
+                auto conf = vless::Deserialize(link, aliasPrefix, errMessage, format);
+                if (errMessage->isEmpty())
+                {
+                    TLSOptionsFilter(conf);
+                    connectionConf << std::pair{ *aliasPrefix, conf };
+                }
             }
             else if (link.startsWith("anytls://", Qt::CaseInsensitive))
             {
-                auto conf = anytls::Deserialize(link, aliasPrefix, errMessage);
+                auto conf = anytls::Deserialize(link, aliasPrefix, errMessage, format);
                 if (errMessage->isEmpty())
                 {
                     QJsonIO::SetValue(conf, GlobalConfig.advancedConfig.disableSystemRoot,

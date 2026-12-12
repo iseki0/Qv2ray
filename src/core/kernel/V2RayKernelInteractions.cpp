@@ -181,13 +181,17 @@ namespace Qv2ray::core::kernel
 #else
             process.start(kernelPath, { "-test", "-config", path }, QIODevice::ReadWrite | QIODevice::Text);
 #endif
-            process.waitForFinished();
+            if (!process.waitForFinished())
+                return process.errorString();
 
-            if (process.exitCode() != 0)
+            if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
             {
-                QString output = QString(process.readAllStandardOutput());
-                QvMessageBoxWarn(nullptr, tr("Configuration Error"), output.mid(output.indexOf("anti-censorship.") + 17));
-                return std::nullopt;
+                auto output = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
+                if (output.isEmpty())
+                    output = QString::fromLocal8Bit(process.readAllStandardOutput()).trimmed();
+                if (output.isEmpty())
+                    output = tr("V2Ray core rejected the configuration (exit code %1).").arg(process.exitCode());
+                return output;
             }
 
             DEBUG("Config file check passed.");

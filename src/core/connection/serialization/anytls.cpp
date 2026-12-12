@@ -1,14 +1,14 @@
 #include "../Serialization.hpp"
 
 #include "../Generation.hpp"
+#include "TlsShareLink.hpp"
 
-#include <QRegularExpression>
 #include <QUrl>
 #include <QUrlQuery>
 
 namespace Qv2ray::core::connection::serialization::anytls
 {
-    CONFIGROOT Deserialize(const QString &link, QString *alias, QString *errMessage)
+    CONFIGROOT Deserialize(const QString &link, QString *alias, QString *errMessage, ShareLinkFormat format)
     {
         errMessage->clear();
         const QUrl url(link, QUrl::StrictMode);
@@ -30,39 +30,30 @@ namespace Qv2ray::core::connection::serialization::anytls
             return CONFIGROOT{};
         }
 
-        QJsonArray pins;
-        const static QRegularExpression hexPin(QRegularExpression::anchoredPattern("[0-9a-fA-F]{64}"));
-        for (auto pin : query.allQueryItemValues("hpkp", QUrl::FullyDecoded))
+        const auto hpkp = query.allQueryItemValues("hpkp", QUrl::FullyDecoded);
+        const auto shadowrocket = format == ShareLinkFormat::Shadowrocket;
+        auto leafValues = query.allQueryItemValues("certSha256", QUrl::FullyDecoded);
+        if (shadowrocket)
+            leafValues.append(hpkp);
+        const auto leafPins = ReadSHA256Pins(leafValues);
+        const auto publicKeyPins = ReadSHA256Pins(shadowrocket ? QStringList{} : hpkp);
+        if (!leafPins || !publicKeyPins)
         {
-            if (pin.startsWith("sha256/"))
-                pin.remove(0, 7);
-            QByteArray digest;
-            if (hexPin.match(pin).hasMatch())
-            {
-                digest = QByteArray::fromHex(pin.toLatin1());
-            }
-            else
-            {
-                const auto base64 = pin.replace('-', '+').replace('_', '/').toLatin1();
-                digest = QByteArray::fromBase64(base64, QByteArray::AbortOnBase64DecodingErrors);
-            }
-            if (digest.size() != 32)
-            {
-                *errMessage = QObject::tr("Invalid AnyTLS link. The server public key pin must be a SHA-256 digest in hex or Base64.");
-                return CONFIGROOT{};
-            }
-            pins.append(QString::fromLatin1(digest.toBase64()));
+            *errMessage = QObject::tr("Invalid AnyTLS link. TLS pins must be SHA-256 digests in hex or Base64.");
+            return CONFIGROOT{};
         }
 
-        QJsonObject tls{ { "allowInsecure", insecure == "1" && pins.isEmpty() } };
+        const auto hasPins = !leafPins->isEmpty() || !publicKeyPins->isEmpty();
+        QJsonObject tls{ { "allowInsecure", insecure == "1" && !hasPins } };
         const auto serverName = query.queryItemValue("sni", QUrl::FullyDecoded);
         if (!serverName.isEmpty())
             tls["serverName"] = serverName;
-        if (!pins.isEmpty())
-        {
-            tls["pinnedPeerCertificatePublicKeySha256"] = pins;
-            tls["allowInsecureIfPinnedPeerCertificate"] = insecure == "1";
-        }
+        if (!publicKeyPins->isEmpty())
+            tls["pinnedPeerCertificatePublicKeySha256"] = *publicKeyPins;
+        if (!leafPins->isEmpty())
+            tls["pinnedPeerCertificateLeafSha256"] = *leafPins;
+        if (hasPins)
+            tls["allowInsecureIfPinnedPeerCertificate"] = insecure == "1" || (shadowrocket && !hpkp.isEmpty());
 
         const OUTBOUNDSETTING settings{ QJsonObject{ { "address", address }, { "port", port }, { "password", password } } };
         const QJsonObject stream{ { "network", "tcp" }, { "security", "tls" }, { "tlsSettings", tls } };
@@ -93,10 +84,14 @@ namespace Qv2ray::core::connection::serialization::anytls
         if (!serverName.isEmpty())
             query.addQueryItem("sni", QUrl::toPercentEncoding(serverName));
         const auto pins = tls["pinnedPeerCertificatePublicKeySha256"].toArray();
-        if (tls["allowInsecure"].toBool() || (!pins.isEmpty() && tls["allowInsecureIfPinnedPeerCertificate"].toBool()))
+        const auto leafPins = tls["pinnedPeerCertificateLeafSha256"].toArray();
+        if (tls["allowInsecure"].toBool() ||
+            ((!pins.isEmpty() || !leafPins.isEmpty()) && tls["allowInsecureIfPinnedPeerCertificate"].toBool()))
             query.addQueryItem("insecure", "1");
         for (const auto &pin : pins)
             query.addQueryItem("hpkp", QUrl::toPercentEncoding(pin.toString()));
+        for (const auto &pin : leafPins)
+            query.addQueryItem("certSha256", QUrl::toPercentEncoding(pin.toString()));
         url.setQuery(query);
         return url.toString(QUrl::FullyEncoded);
     }

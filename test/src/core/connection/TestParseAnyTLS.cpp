@@ -73,3 +73,27 @@ TEST_CASE("AnyTLS converts a hexadecimal public key pin to V2Fly Base64")
     REQUIRE_FALSE(tls["allowInsecure"].toBool());
     REQUIRE_FALSE(tls["allowInsecureIfPinnedPeerCertificate"].toBool());
 }
+
+TEST_CASE("Shadowrocket AnyTLS uses the certificate fingerprint and preserves it through export")
+{
+    QvTestApplication app;
+    QString alias, error;
+    const QByteArray digest(32, '\x42');
+    const auto link = QString("anytls://password@example.org/?insecure=0&hpkp=%1#Node").arg(QString::fromLatin1(digest.toHex()));
+    const auto connections = ConvertConfigFromString(link, &alias, &error, nullptr, ShareLinkFormat::Shadowrocket);
+    REQUIRE(error.isEmpty());
+    REQUIRE(connections.size() == 1);
+    const auto &config = connections.first().second;
+    const auto stream = StreamSettingsObject::fromJson(QJsonIO::GetValue(config, "outbounds", 0, "streamSettings").toObject());
+    REQUIRE_FALSE(stream.tlsSettings.allowInsecure);
+    REQUIRE(stream.tlsSettings.allowInsecureIfPinnedPeerCertificate);
+    REQUIRE(stream.tlsSettings.pinnedPeerCertificatePublicKeySha256.isEmpty());
+    REQUIRE(stream.tlsSettings.pinnedPeerCertificateLeafSha256 == QList<QString>{ QString::fromLatin1(digest.toBase64()) });
+    REQUIRE(StreamSettingsObject::fromJson(stream.toJson()) == stream);
+
+    const auto exported = ConvertConfigToString(alias, QString{}, config);
+    const auto restored = ConvertConfigFromString(exported, &alias, &error);
+    REQUIRE(error.isEmpty());
+    REQUIRE(restored.size() == 1);
+    REQUIRE(restored.first().second == config);
+}

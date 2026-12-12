@@ -12,8 +12,16 @@ namespace Qv2ray::core::connection::serialization
      * %3: rate
      */
     const inline QString QV2RAY_SSD_DEFAULT_NAME_PATTERN = "%1 - %2 (rate %3)";
+    enum class ShareLinkFormat
+    {
+        Default,
+        Shadowrocket
+    };
+
     QList<std::pair<QString, CONFIGROOT>> ConvertConfigFromString(const QString &link, QString *aliasPrefix, QString *errMessage,
                                                                   QString *newGroupName = nullptr);
+    QList<std::pair<QString, CONFIGROOT>> ConvertConfigFromString(const QString &link, QString *aliasPrefix, QString *errMessage,
+                                                                  QString *newGroupName, ShareLinkFormat format);
     const QString ConvertConfigToString(const ConnectionGroupPair &id, bool isSip002 = true);
     const QString ConvertConfigToString(const QString &alias, const QString &groupName, const CONFIGROOT &server, bool isSip002 = true);
 
@@ -31,12 +39,12 @@ namespace Qv2ray::core::connection::serialization
 
     namespace vless
     {
-        CONFIGROOT Deserialize(const QString &vless, QString *alias, QString *errMessage);
+        CONFIGROOT Deserialize(const QString &vless, QString *alias, QString *errMessage, ShareLinkFormat format = ShareLinkFormat::Default);
     } // namespace vless
 
     namespace anytls
     {
-        CONFIGROOT Deserialize(const QString &link, QString *alias, QString *errMessage);
+        CONFIGROOT Deserialize(const QString &link, QString *alias, QString *errMessage, ShareLinkFormat format = ShareLinkFormat::Default);
         QString Serialize(const QJsonObject &stream, const QJsonObject &settings, const QString &alias);
     } // namespace anytls
 
