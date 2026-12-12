@@ -57,3 +57,19 @@ TEST_CASE("Invalid AnyTLS links cannot silently discard a pin")
         REQUIRE_FALSE(error.isEmpty());
     }
 }
+
+TEST_CASE("AnyTLS converts a hexadecimal public key pin to V2Fly Base64")
+{
+    QvTestApplication app;
+    QString alias, error;
+    const QByteArray digest(32, '\xaf');
+    const auto link = QString("anytls://password@example.org/?sni=example.org&insecure=0&hpkp=%1#Node")
+                          .arg(QString::fromLatin1(digest.toHex()));
+    const auto connections = ConvertConfigFromString(link, &alias, &error);
+    REQUIRE(error.isEmpty());
+    REQUIRE(connections.size() == 1);
+    const auto tls = QJsonIO::GetValue(connections.first().second, "outbounds", 0, "streamSettings", "tlsSettings").toObject();
+    REQUIRE(tls["pinnedPeerCertificatePublicKeySha256"].toArray() == QJsonArray{ QString::fromLatin1(digest.toBase64()) });
+    REQUIRE_FALSE(tls["allowInsecure"].toBool());
+    REQUIRE_FALSE(tls["allowInsecureIfPinnedPeerCertificate"].toBool());
+}

@@ -331,17 +331,6 @@
             <property name="enabled">
              <bool>false</bool>
             </property>
-            <property name="editable">
-             <bool>true</bool>
-            </property>
-            <property name="insertPolicy">
-             <enum>QComboBox::NoInsert</enum>
-            </property>
-            <item>
-             <property name="text">
-              <string notr="true">Shadowrocket</string>
-             </property>
-            </item>
            </widget>
           </item>
           <item row="5" column="0" colspan="2">

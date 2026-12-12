@@ -2,6 +2,7 @@
 
 #include "../Generation.hpp"
 
+#include <QRegularExpression>
 #include <QUrl>
 #include <QUrlQuery>
 
@@ -30,18 +31,27 @@ namespace Qv2ray::core::connection::serialization::anytls
         }
 
         QJsonArray pins;
+        const static QRegularExpression hexPin(QRegularExpression::anchoredPattern("[0-9a-fA-F]{64}"));
         for (auto pin : query.allQueryItemValues("hpkp", QUrl::FullyDecoded))
         {
             if (pin.startsWith("sha256/"))
                 pin.remove(0, 7);
-            const auto base64 = pin.replace('-', '+').replace('_', '/').toLatin1();
-            const auto decoded = QByteArray::fromBase64Encoding(base64, QByteArray::AbortOnBase64DecodingErrors);
-            if (!decoded || decoded.decoded.size() != 32)
+            QByteArray digest;
+            if (hexPin.match(pin).hasMatch())
             {
-                *errMessage = QObject::tr("Invalid AnyTLS link. The server public key pin must be a base64-encoded SHA-256 digest.");
+                digest = QByteArray::fromHex(pin.toLatin1());
+            }
+            else
+            {
+                const auto base64 = pin.replace('-', '+').replace('_', '/').toLatin1();
+                digest = QByteArray::fromBase64(base64, QByteArray::AbortOnBase64DecodingErrors);
+            }
+            if (digest.size() != 32)
+            {
+                *errMessage = QObject::tr("Invalid AnyTLS link. The server public key pin must be a SHA-256 digest in hex or Base64.");
                 return CONFIGROOT{};
             }
-            pins.append(QString::fromLatin1(decoded.decoded.toBase64()));
+            pins.append(QString::fromLatin1(digest.toBase64()));
         }
 
         QJsonObject tls{ { "allowInsecure", insecure == "1" && pins.isEmpty() } };

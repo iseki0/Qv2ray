@@ -6,11 +6,19 @@
 #include <QJsonValue>
 #include <QUrl>
 #include <QUrlQuery>
+#include <algorithm>
+
+static bool IsShareLink(const QString &line)
+{
+    static const QRegularExpression linkPattern(R"(^[a-z][a-z0-9+.-]*://)", QRegularExpression::CaseInsensitiveOption);
+    return linkPattern.match(line.trimmed()).hasMatch();
+}
 
 QString SafeBase64Decode(QString string)
 {
     QByteArray ba = string.replace(QChar('-'), QChar('+')).replace(QChar('_'), QChar('/')).toUtf8();
-    return QByteArray::fromBase64(ba, QByteArray::Base64Option::OmitTrailingEquals);
+    ba.replace("\r", "").replace("\n", "").replace(" ", "").replace("\t", "");
+    return QString::fromUtf8(QByteArray::fromBase64(ba, QByteArray::AbortOnBase64DecodingErrors));
 }
 
 QString SafeBase64Encode(const QString &string)
@@ -23,17 +31,23 @@ QString SafeBase64Encode(const QString &string)
 SubscriptionDecoder::SubscriptionDecodeResult SimpleBase64Decoder::DecodeData(const QByteArray &data) const
 {
     auto source = QString::fromUtf8(data).trimmed();
-    const auto resultList = source.contains("://") ? source : SafeBase64Decode(source);
+    auto lines = SplitLines(source);
+    if (std::none_of(lines.cbegin(), lines.cend(), IsShareLink))
+        lines = SplitLines(SafeBase64Decode(source));
     //
     SubscriptionDecodeResult result;
-    result.links = SplitLines(resultList);
+    for (const auto &line : lines)
+        if (IsShareLink(line))
+            result.links.append(line);
     return result;
 }
 
-// SIP008 Decoder
-SubscriptionDecoder::SubscriptionDecodeResult SIP008Decoder::DecodeData(const QByteArray &data) const
+SubscriptionDecoder::SubscriptionDecodeResult AutomaticSubscriptionDecoder::DecodeData(const QByteArray &data) const
 {
-    const auto root = QJsonDocument::fromJson(data).object();
+    const auto document = QJsonDocument::fromJson(data);
+    if (document.isNull())
+        return SimpleBase64Decoder{}.DecodeData(data);
+    const auto root = document.object();
     //
     const auto version = root["version"].toString();
     const auto username = root["username"].toString();

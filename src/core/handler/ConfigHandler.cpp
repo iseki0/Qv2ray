@@ -563,8 +563,18 @@ namespace Qv2ray::core::handler
             QString __groupName = groupName;
             const auto connectionConfigMap = ConvertConfigFromString(link.trimmed(), &_alias, &errMessage, &__groupName);
             if (!errMessage.isEmpty())
+            {
                 LOG("Error: ", errMessage);
+                continue;
+            }
             _newConnections << connectionConfigMap;
+        }
+
+        if (_newConnections.isEmpty())
+        {
+            QvMessageBoxWarn(nullptr, tr("Update Subscription"),
+                             tr("The response did not contain any supported nodes. Check the subscription address, type and User-Agent."));
+            return false;
         }
 
         if (_newConnections.count() < 5)

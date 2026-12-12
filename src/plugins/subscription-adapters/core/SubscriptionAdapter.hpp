@@ -1,8 +1,8 @@
 #pragma once
-#include "CommonTypes.hpp"
 #include "QvPluginProcessor.hpp"
 
 #include <QRegularExpression>
+#include <memory>
 
 using namespace Qv2rayPlugin;
 
@@ -18,10 +18,9 @@ class SimpleBase64Decoder : public Qv2rayPlugin::SubscriptionDecoder
     SubscriptionDecodeResult DecodeData(const QByteArray &data) const override;
 };
 
-class SIP008Decoder : public Qv2rayPlugin::SubscriptionDecoder
+class AutomaticSubscriptionDecoder : public Qv2rayPlugin::SubscriptionDecoder
 {
   public:
-    explicit SIP008Decoder() : SubscriptionDecoder(){};
     SubscriptionDecodeResult DecodeData(const QByteArray &data) const override;
 };
 
@@ -31,14 +30,14 @@ class BuiltinSubscriptionAdapterInterface : public SubscriptionInterface
     explicit BuiltinSubscriptionAdapterInterface() : SubscriptionInterface()
     {
         simple_base64 = std::make_shared<SimpleBase64Decoder>();
-        sip008 = std::make_shared<SIP008Decoder>();
+        automatic = std::make_shared<AutomaticSubscriptionDecoder>();
     }
 
     QList<Qv2rayPlugin::ProtocolInfoObject> SupportedSubscriptionTypes() const override
     {
         // "simple_base64" = magic value in Qv2ray main application
         return {
-            ProtocolInfoObject{ "sip008", "SIP008" },             //
+            ProtocolInfoObject{ "sip008", "Automatic (SIP008 or Base64)" }, //
             ProtocolInfoObject{ "simple_base64", "Basic Base64" } //
         };
     }
@@ -48,10 +47,10 @@ class BuiltinSubscriptionAdapterInterface : public SubscriptionInterface
         if (type == "simple_base64")
             return simple_base64;
         if (type == "sip008")
-            return sip008;
+            return automatic;
         return nullptr;
     }
 
     std::shared_ptr<SubscriptionDecoder> simple_base64;
-    std::shared_ptr<SubscriptionDecoder> sip008;
+    std::shared_ptr<SubscriptionDecoder> automatic;
 };

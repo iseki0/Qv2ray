@@ -113,7 +113,8 @@ jobs:
               raise
           sys.stdout.buffer.write(result.stdout)
           sys.stderr.buffer.write(result.stderr)
-          if result.returncode or b'qv2ray 2.7.0' not in result.stdout:
+          version = Path('makespec/VERSION').read_bytes().strip() + Path('makespec/VERSIONSUFFIX').read_bytes().strip()
+          if result.returncode or b'qv2ray ' + version not in result.stdout:
               sys.exit(f'Unexpected version-check result (code {result.returncode & 0xffffffff:#010x})')
           '@ | python - $exe
           exit $LASTEXITCODE

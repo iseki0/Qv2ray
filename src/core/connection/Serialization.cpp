@@ -11,9 +11,11 @@ namespace Qv2ray::core::connection
                                                                       QString *newGroup)
         {
             const auto TLSOptionsFilter = [](QJsonObject &conf) {
+                if (conf["outbounds"].toArray().isEmpty())
+                    return;
                 const auto disableSystemRoot = GlobalConfig.advancedConfig.disableSystemRoot;
                 for (const QString &prefix : { "tls", "xtls" })
-                    QJsonIO::SetValue(conf, disableSystemRoot, { "outbounds", 0, "streamSettings", prefix + "Settings", "disableSystemRoot" });
+                    QJsonIO::SetValue(conf, disableSystemRoot, "outbounds", 0, "streamSettings", prefix + "Settings", "disableSystemRoot");
             };
 
             QList<std::pair<QString, CONFIGROOT>> connectionConf;

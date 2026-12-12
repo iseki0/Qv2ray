@@ -407,27 +407,6 @@ For example, for updating subscriptions.</string>
                 <verstretch>0</verstretch>
                </sizepolicy>
               </property>
-              <property name="editable">
-               <bool>true</bool>
-              </property>
-              <property name="text" stdset="0">
-               <string notr="true">Qv2ray/$VERSION WebRequestHelper</string>
-              </property>
-              <item>
-               <property name="text">
-                <string notr="true">Qv2ray/$VERSION WebRequestHelper</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string notr="true">Mozilla/5.0 (X11; Linux x86_64; rv:77.0) Gecko/20100101 Firefox/77.0</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string notr="true"/>
-               </property>
-              </item>
              </widget>
             </item>
             <item row="1" column="0">

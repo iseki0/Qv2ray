@@ -8,6 +8,7 @@
 #include "core/settings/SettingsBackend.hpp"
 #include "src/plugin-interface/QvPluginInterface.hpp"
 #include "ui/common/autolaunch/QvAutoLaunch.hpp"
+#include "ui/widgets/common/UserAgentCombo.hpp"
 #include "ui/widgets/styles/StyleManager.hpp"
 #include "ui/widgets/widgets/DnsSettingsWidget.hpp"
 #include "ui/widgets/widgets/RouteSettingsMatrix.hpp"
@@ -54,6 +55,7 @@ PreferencesWindow::PreferencesWindow(QWidget *parent) : QvDialog("PreferenceWind
     addStateOptions("y", { [&] { return y(); }, [&](QJsonValue val) { move(x(), val.toInt()); } });
 
     setupUi(this);
+    SetupUserAgentCombo(qvNetworkUATxt);
     //
     QvMessageBusConnect(PreferencesWindow);
     textBrowser->setHtml(StringFromFile(":/assets/credit.html"));
@@ -220,7 +222,7 @@ PreferencesWindow::PreferencesWindow(QWidget *parent) : QvDialog("PreferenceWind
         qvProxyPortCB->setValue(CurrentConfig.networkConfig.port);
         qvProxyAddressTxt->setText(CurrentConfig.networkConfig.address);
         qvProxyTypeCombo->setCurrentText(CurrentConfig.networkConfig.type);
-        qvNetworkUATxt->setEditText(CurrentConfig.networkConfig.userAgent);
+        SetUserAgentComboText(qvNetworkUATxt, CurrentConfig.networkConfig.userAgent);
         //
         qvProxyNoProxy->setChecked(CurrentConfig.networkConfig.proxyType == Qv2rayConfig_Network::QVPROXY_NONE);
         qvProxySystemProxy->setChecked(CurrentConfig.networkConfig.proxyType == Qv2rayConfig_Network::QVPROXY_SYSTEM);
